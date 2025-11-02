@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Formulaire - Inscription / Connexion</title>
+  <style>
+    :root{
+      --primary:#2575fc;
+      --primary-dark:#1b5fd6;
+      --card-bg:#fff;
+      --radius:12px;
+      --shadow:0 6px 20px rgba(0,0,0,0.12);
+      --muted:#666;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background:linear-gradient(135deg,#6a11cb,#2575fc);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .card{
+      width:420px;
+      background:var(--card-bg);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:26px;
+    }
+    h2{margin:0 0 10px 0;color:#222;text-align:center}
+    label{display:block;margin-top:12px;font-weight:600;color:#222}
+    .small{font-size:12px;color:var(--muted);margin-top:6px}
+    input[type="text"],input[type="email"],input[type="tel"],input[type="password"],input[type="date"],textarea,select{
+      width:100%;
+      padding:10px 12px;
+      margin-top:6px;
+      border:1px solid #ddd;
+      border-radius:8px;
+      font-size:14px;
+    }
+    textarea{resize:vertical}
+    .row{display:flex;gap:10px}
+    .half{flex:1}
+    .actions{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
+    button{
+      background:var(--primary);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    button.secondary{background:#f0f0f0;color:#333;border:1px solid #e0e0e0}
+    button:disabled{opacity:0.6;cursor:not-allowed}
+    .muted{color:var(--muted);font-size:13px}
+    .identifier-choice{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .identifier-choice label{font-weight:500;color:#333;font-size:14px;display:flex;align-items:center;gap:6px}
+    .toggle-password{margin-left:8px;background:transparent;border:none;color:var(--primary);cursor:pointer;font-weight:600}
+    .link{color:var(--primary);text-decoration:none;cursor:pointer}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .modal{background:white;padding:18px;border-radius:12px;max-width:480px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,0.3)}
+    .modal h3{margin:0 0 6px 0}
+    .modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+    .inline-help{font-size:13px;color:#666;margin-top:6px}
+    .error{color:#c0392b;font-size:13px;margin-top:6px}
+    .success{color:#1a9a41;font-size:13px;margin-top:6px}
+    /* responsive */
+    @media (max-width:480px){.card{width:100%;padding:18px}}
+    /* reCAPTCHA container */
+    .recaptcha-wrap{margin-top:14px;display:flex;justify-content:center}
+  </style>
+  <!-- reCAPTCHA v2 checkbox script (remplace key dans body) -->
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body>
+
+  <div class="card" role="main" aria-labelledby="formTitle">
+    <h2 id="formTitle">Inscription / Connexion</h2>
+
+    <!-- Choix d'identifiant -->
+    <label>Vous pouvez vous identifier par :</label>
+    <div class="identifier-choice" aria-label="Choix identifiant">
+      <label><input type="radio" name="idType" value="email" checked> Email</label>
+      <label><input type="radio" name="idType" value="phone"> Téléphone</label>
+      <label><input type="radio" name="idType" value="cin"> CIN</label>
+      <label><input type="radio" name="idType" value="username"> Nom d'utilisateur</label>
+    </div>
+    <div id="identifierField">
+      <!-- par défaut email -->
+      <label for="identifierInput" id="identifierLabel">Adresse e-mail :</label>
+      <input id="identifierInput" name="identifier" type="email" placeholder="exemple@gmail.com" required>
+      <div class="inline-help" id="identifierHelp">Nous utiliserons ce champ comme identifiant de connexion si vous avez déjà un compte.</div>
+      <div id="identifierError" class="error" style="display:none"></div>
+    </div>
+
+    <!-- nom complet -->
+    <label for="nom">Nom complet :</label>
+    <input id="nom" name="nom" type="text" placeholder="Ton nom complet" required>
+
+    <div class="row">
+      <div class="half">
+        <label for="cin">CIN :</label>
+        <input id="cin" name="cin" type="text" placeholder="12345678" maxlength="8" pattern="[0-9]{8}">
+      </div>
+      <div class="half">
+        <label for="dateNaissance">Date de naissance :</label>
+        <input id="dateNaissance" name="dateNaissance" type="date">
+      </div>
+    </div>
+
+    <label for="tel">Numéro de téléphone :</label>
+    <input id="tel" name="tel" type="tel" placeholder="+216 99 123 456">
+
+    <label for="email">Adresse e-mail (si différente) :</label>
+    <input id="email" name="email" type="email" placeholder="exemple@gmail.com">
+
+    <label for="adresse">Adresse :</label>
+    <textarea id="adresse" name="adresse" rows="2" placeholder="Votre adresse complète"></textarea>
+
+    <!-- Checkbox "J'ai déjà un compte" -->
+    <div style="margin-top:12px;display:flex;align-items:center;gap:8px">
+      <input id="alreadyAccount" type="checkbox">
+      <label for="alreadyAccount" style="margin:0">J'ai déjà un compte</label>
+    </div>
+
+    <!-- Mot de passe (affiché seulement si déjà compte) -->
+    <div id="passwordBlock" style="display:none;margin-top:10px;">
+      <label for="password">Mot de passe :</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="password" name="password" type="password" placeholder="Entrez votre mot de passe" style="flex:1">
+        <button type="button" class="toggle-password" id="togglePwd">Voir</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <label class="small"><input id="rememberMe" type="checkbox"> Se souvenir de moi</label>
+        <a class="link" id="forgotPwdLink">Mot de passe oublié ?</a>
+      </div>
+    </div>
+
+    <!-- reCAPTCHA -->
+    <div class="recaptcha-wrap">
+      <!-- Remplace YOUR_RECAPTCHA_SITE_KEY par ta clé site reCAPTCHA v2 -->
+      <div class="g-recaptcha" data-sitekey="YOUR_RECAPTCHA_SITE_KEY"></div>
+    </div>
+
+    <div class="actions">
+      <button id="submitBtn" type="button">Envoyer</button>
+      <button id="resetBtn" type="button" class="secondary">Réinitialiser</button>
+    </div>
+
+    <div id="formMessage" class="muted" style="margin-top:12px"></div>
+  </div>
+
+  <!-- Modal "Mot de passe oublié" -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <h3>Réinitialiser le mot de passe</h3>
+      <p class="inline-help">Choisissez la méthode pour récupérer votre mot de passe :</p>
+
+      <div style="margin-top:12px">
+        <label><input type="radio" name="recoveryMethod" value="email" checked> Par e‑mail</label>
+        <label style="margin-left:12px"><input type="radio" name="recoveryMethod" value="phone"> Par téléphone (SMS)</label>
+      </div>
+
+      <div id="recoveryFields" style="margin-top:12px">
+        <label id="recoveryLabel" for="recoveryInput">Adresse e‑mail :</label>
+        <input id="recoveryInput" type="text" placeholder="exemple@gmail.com">
+        <div id="recoveryMsg" class="inline-help">Nous enverrons un lien de réinitialisation à l'adresse fournie si elle existe.</div>
+        <div id="recoveryError" class="error" style="display:none"></div>
+        <div id="recoverySuccess" class="success" style="display:none"></div>
+      </div>
+
+      <div class="foot">
+        <button id="cancelRecovery" class="secondary" type="button">Annuler</button>
+        <button id="sendRecovery" type="button">Envoyer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilitaires DOM
+    const idRadios = document.querySelectorAll('input[name="idType"]');
+    const identifierLabel = document.getElementById('identifierLabel');
+    const identifierInput = document.getElementById('identifierInput');
+    const identifierHelp = document.getElementById('identifierHelp');
+    const identifierError = document.getElementById('identifierError');
+
+    // Mettre à jour champ identifiant en fonction du choix
+    idRadios.forEach(r => r.addEventListener('change', updateIdentifierField));
+    function updateIdentifierField(){
+      const val = document.querySelector('input[name="idType"]:checked').value;
+      identifierError.style.display = 'none';
+      identifierInput.value = '';
+      identifierInput.removeAttribute('pattern');
+      identifierInput.type = (val==='email') ? 'email' : (val==='phone' ? 'tel' : 'text');
+
+      if(val==='email'){
+        identifierLabel.textContent = 'Adresse e‑mail :';
+        identifierInput.placeholder = 'exemple@gmail.com';
+        identifierHelp.textContent = 'Nous utiliserons cet email comme identifiant si vous avez déjà un compte.';
+      } else if(val==='phone'){
+        identifierLabel.textContent = 'Téléphone :';
+        identifierInput.placeholder = '+216 99 123 456';
+        identifierHelp.textContent = 'Entrez le numéro de téléphone (avec indicatif).';
+        // pattern simple acceptant chiffres,+ et espaces
+        identifierInput.pattern = '[0-9+ ]+';
+      } else if(val==='cin'){
+        identifierLabel.textContent = 'CIN :';
+        identifierInput.placeholder = '12345678';
+        identifierHelp.textContent = '8 chiffres du CIN.';
+        identifierInput.maxLength = 8;
+        identifierInput.pattern = '\\d{8}';
+      } else {
+        identifierLabel.textContent = "Nom d'utilisateur :";
+        identifierInput.placeholder = "Votre nom d'utilisateur";
+        identifierHelp.textContent = "Nom public de votre compte.";
+      }
+    }
+    // initial
+    updateIdentifierField();
+
+    // --- Afficher/masquer mot de passe si "J'ai déjà un compte"
+    const alreadyAccount = document.getElementById('alreadyAccount');
+    const passwordBlock = document.getElementById('passwordBlock');
+    const passwordInput = document.getElementById('password');
+    const togglePwdBtn = document.getElementById('togglePwd');
+    alreadyAccount.addEventListener('change', () => {
+      passwordBlock.style.display = alreadyAccount.checked ? 'block' : 'none';
+      if(!alreadyAccount.checked){
+        if(passwordInput) passwordInput.value = '';
+      } else {
+        // rendre mot de passe requis uniquement si visible
+        if(passwordInput) passwordInput.required = true;
+      }
+    });
+
+    // toggle pwd
+    togglePwdBtn.addEventListener('click', () => {
+      const pwd = document.getElementById('password');
+      if(!pwd) return;
+      if(pwd.type === 'password'){ pwd.type='text'; togglePwdBtn.textContent='Cacher'; }
+      else { pwd.type='password'; togglePwdBtn.textContent='Voir'; }
+    });
+
+    // --- Modal "Mot de passe oublié"
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const forgotLink = document.getElementById('forgotPwdLink');
+    const cancelRecovery = document.getElementById('cancelRecovery');
+    const sendRecovery = document.getElementById('sendRecovery');
+    const recoveryInput = document.getElementById('recoveryInput');
+    const recoveryLabel = document.getElementById('recoveryLabel');
+    const recoveryError = document.getElementById('recoveryError');
+    const recoverySuccess = document.getElementById('recoverySuccess');
+
+    forgotLink.addEventListener('click', openRecovery);
+    function openRecovery(){
+      modalBackdrop.style.display='flex';
+      modalBackdrop.setAttribute('aria-hidden','false');
+      // set default method
+      document.querySelector('input[name="recoveryMethod"][value="email"]').checked = true;
+      updateRecoveryFields();
+    }
+    cancelRecovery.addEventListener('click', closeRecovery);
+    modalBackdrop.addEventListener('click', (e)=>{
+      if(e.target === modalBackdrop) closeRecovery();
+    });
+    function closeRecovery(){
+      modalBackdrop.style.display='none';
+      modalBackdrop.setAttribute('aria-hidden','true');
+      recoveryInput.value=''; recoveryError.style.display='none'; recoverySuccess.style.display='none';
+    }
+
+    // switch email/phone fields in modal
+    document.querySelectorAll('input[name="recoveryMethod"]').forEach(r=>{
+      r.addEventListener('change', updateRecoveryFields);
+    });
+    function updateRecoveryFields(){
+      const method = document.querySelector('input[name="recoveryMethod"]:checked').value;
+      if(method==='email'){
+        recoveryLabel.textContent = 'Adresse e‑mail :';
+        recoveryInput.type = 'email';
+        recoveryInput.placeholder = 'exemple@gmail.com';
+        recoveryInput.value = document.getElementById('email').value || document.getElementById('identifierInput').value || '';
+      } else {
+        recoveryLabel.textContent = 'Numéro de téléphone :';
+        recoveryInput.type = 'tel';
+        recoveryInput.placeholder = '+216 99 123 456';
+        recoveryInput.value = document.getElementById('tel').value || document.getElementById('identifierInput').value || '';
+      }
+      recoveryError.style.display='none';
+      recoverySuccess.style.display='none';
+    }
+
+    // simulate sending recovery (FRONT-END MOCK)
+    sendRecovery.addEventListener('click', () => {
+      const method = document.querySelector('input[name="recoveryMethod"]:checked').value;
+      const val = recoveryInput.value.trim();
+      recoveryError.style.display='none';
+      recoverySuccess.style.display='none';
+
+      if(!val){ recoveryError.textContent = 'Veuillez renseigner un ' + (method==='email' ? 'email' : 'numéro de téléphone') + '.'; recoveryError.style.display='block'; return; }
+      // ici : côté serveur -> vérifier que l'email/phone existe, puis envoyer un lien ou code
+      // FRONT-END MOCK : afficher message de succès
+      recoverySuccess.textContent = method==='email' ? 'Un e‑mail de réinitialisation a été envoyé (mock).' : 'Un SMS contenant le code de réinitialisation a été envoyé (mock).';
+      recoverySuccess.style.display='block';
+      recoveryError.style.display='none';
+      // pour l'exemple on ferme après 2s
+      setTimeout(closeRecovery, 2000);
+    });
+
+    // --- Validation simple du formulaire au clic "Envoyer"
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const formMessage = document.getElementById('formMessage');
+
+    function validateIdentifier(){
+      const type = document.querySelector('input[name="idType"]:checked').value;
+      const val = identifierInput.value.trim();
+      identifierError.style.display='none';
+      if(!val) { identifierError.textContent = 'Le champ identifiant est requis.'; identifierError.style.display='block'; return false; }
+      if(type==='email'){
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if(!re.test(val)){ identifierError.textContent='Email invalide.'; identifierError.style.display='block'; return false; }
+      }
+      if(type==='phone'){
+        const re = /^[0-9+ ]{6,20}$/;
+        if(!re.test(val)){ identifierError.textContent='Numéro de téléphone invalide.'; identifierError.style.display='block'; return false; }
+      }
+      if(type==='cin'){
+        if(!/^\d{8}$/.test(val)){ identifierError.textContent='CIN doit contenir 8 chiffres.'; identifierError.style.display='block'; return false; }
+      }
+      // username: pas de règle stricte ici
+      return true;
+    }
+
+    submitBtn.addEventListener('click', () => {
+      formMessage.textContent = '';
+      // check identifiant
+      if(!validateIdentifier()) return;
+
+      // si déjà compte, vérifier mot de passe non vide
+      if(alreadyAccount.checked){
+        const pwd = document.getElementById('password').value.trim();
+        if(!pwd){ formMessage.textContent = 'Veuillez entrer votre mot de passe.'; formMessage.style.color='#c0392b'; return; }
+      }
+
+      // vérifier reCAPTCHA presence (front)
+      const recaptchaResponse = grecaptcha && grecaptcha.getResponse ? grecaptcha.getResponse() : '';
+      if(!recaptchaResponse){
+        formMessage.style.color='#c0392b';
+        formMessage.textContent = 'Veuillez compléter le reCAPTCHA.';
+        return;
+      }
+
+      // Préparer données à envoyer au serveur (exemple)
+      const payload = {
+        identifierType: document.querySelector('input[name="idType"]:checked').value,
+        identifier: identifierInput.value.trim(),
+        nom: document.getElementById('nom').value.trim(),
+        cin: document.getElementById('cin').value.trim(),
+        dateNaissance: document.getElementById('dateNaissance').value,
+        tel: document.getElementById('tel').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        adresse: document.getElementById('adresse').value.trim(),
+        alreadyAccount: alreadyAccount.checked,
+        password: alreadyAccount.checked ? document.getElementById('password').value : null,
+        recaptchaToken: recaptchaResponse
+      };
+
+      // Ici : Envoi au serveur via fetch/ajax
+      // Exemple (commenté) :
+      /*
+      fetch('/traitement.php', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      })
+      .then(r=>r.json())
+      .then(data=>{
+        // gérer la réponse serveur (success, erreur, token invalide, etc.)
+      });
+      */
+
+      // Pour cet exemple front-end on affichera un message de succès
+      formMessage.style.color = '#1a9a41';
+      formMessage.textContent = 'Données prêtes à être envoyées (mock). Vérifiez la partie serveur pour la suite.';
+      // désactiver bouton pour éviter double envoi
+      submitBtn.disabled = true;
+      setTimeout(()=>{ submitBtn.disabled = false; }, 1500);
+    });
+
+    // reset
+    resetBtn.addEventListener('click', ()=>{
+      document.querySelector('form')?.reset();
+      // reset our custom fields
+      document.getElementById('identifierInput').value = '';
+      updateIdentifierField();
+      alreadyAccount.checked = false;
+      passwordBlock.style.display = 'none';
+      formMessage.textContent = '';
+      if(grecaptcha && grecaptcha.reset) grecaptcha.reset(); // reset captcha widget
+    });
+
+    // accessibility: close modal on ESC
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape'){
+        if(modalBackdrop.style.display==='flex') closeRecovery();
+      }
+    });
+  </script>
+
+</body>
+</html>
